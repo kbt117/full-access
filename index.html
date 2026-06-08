@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced: Open Windows Settings Without Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #0a0e1a; color: #e2e8f0; scroll-behavior: smooth; }
+        .code-font { font-family: 'JetBrains Mono', monospace; }
+        .glass { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(99, 102, 241, 0.15); }
+        .glow { box-shadow: 0 0 30px rgba(99, 102, 241, 0.12); }
+        .hero-bg { background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220, 38, 38, 0.15), transparent), radial-gradient(ellipse 60% 40% at 80% 50%, rgba(139, 92, 246, 0.1), transparent); }
+        .code-block { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; overflow: hidden; }
+        .code-header { background: #161b22; border-bottom: 1px solid #21262d; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .code-content { padding: 14px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
+        .copy-btn { transition: all 0.2s; cursor: pointer; }
+        .copy-btn:hover { background: rgba(99, 102, 241, 0.3); }
+        .copy-btn.copied { background: rgba(34, 197, 94, 0.3) !important; color: #22c55e !important; }
+        .step-num { width: 28px; height: 28px; min-width: 28px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+        .method-card { transition: all 0.3s; border: 1px solid rgba(255,255,255,0.06); }
+        .method-card:hover { border-color: rgba(99, 102, 241, 0.3); transform: translateY(-1px); }
+        .badge { font-size: 11px; padding: 2px 8px; border-radius: 9999px; font-weight: 600; white-space: nowrap; }
+        .badge-green { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+        .badge-red { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+        .badge-yellow { background: rgba(234,179,8,0.15); color: #facc15; border: 1px solid rgba(234,179,8,0.25); }
+        .badge-blue { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.25); }
+        .badge-purple { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.25); }
+        .acc-body { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+        .acc-body.open { max-height: 8000px; }
+        .nav-link { transition: all 0.15s; }
+        .nav-link:hover { color: #a5b4fc; }
+        .nav-link.active { color: #a5b4fc; border-bottom: 2px solid #6366f1; }
+        kbd { padding: 2px 6px; background: rgba(255,255,255,0.08); border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; border: 1px solid rgba(255,255,255,0.1); }
+        .search-input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0e1a; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        .warn-box { background: rgba(234,179,8,0.08); border: 1px solid rgba(234,179,8,0.2); border-radius: 10px; padding: 14px; }
+        .info-box { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); border-radius: 10px; padding: 14px; }
+        .success-box { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); border-radius: 10px; padding: 14px; }
+        .danger-box { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 10px; padding: 14px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<!-- Sticky Nav -->
+<nav class="sticky top-0 z-50 bg-[#0a0e1a]/90 backdrop-blur-lg border-b border-white/5">
+    <div class="max-w-5xl mx-auto px-4 flex items-center gap-6 h-12 overflow-x-auto text-sm">
+        <span class="font-bold text-indigo-400 whitespace-nowrap">⚙️ Settings Fix</span>
+        <a href="#diagnose" class="nav-link text-gray-400 whitespace-nowrap py-3">Diagnose</a>
+        <a href="#method-1" class="nav-link text-gray-400 whitespace-nowrap py-3">HKCU Fix</a>
+        <a href="#method-2" class="nav-link text-gray-400 whitespace-nowrap py-3">INF Trick</a>
+        <a href="#method-3" class="nav-link text-gray-400 whitespace-nowrap py-3">God Mode</a>
+        <a href="#method-4" class="nav-link text-gray-400 whitespace-nowrap py-3">CMD Alternatives</a>
+        <a href="#method-5" class="nav-link text-gray-400 whitespace-nowrap py-3">PowerShell</a>
+        <a href="#method-6" class="nav-link text-gray-400 whitespace-nowrap py-3">Reset App</a>
+        <a href="#method-7" class="nav-link text-gray-400 whitespace-nowrap py-3">Task Scheduler</a>
+        <a href="#cheatsheet" class="nav-link text-gray-400 whitespace-nowrap py-3">Cheat Sheet</a>
+    </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero-bg">
+    <div class="max-w-5xl mx-auto px-4 py-14 sm:py-20">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs mb-5">
+            <span class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></span>
+            <span class="text-gray-300">ADVANCED METHODS — When basic fixes don't work</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-black mb-3 bg-gradient-to-r from-white via-red-200 to-violet-300 bg-clip-text text-transparent leading-tight">
+            Force Open Windows Settings<br>Without Admin Rights
+        </h1>
+        <p class="text-base sm:text-lg text-gray-400 max-w-2xl mb-6">
+            The standard methods didn't work. Here are <strong class="text-red-300">advanced workarounds</strong> that directly modify user-level registry keys, use .INF file tricks, God Mode shell folders, and PowerShell/CMD alternatives to access every setting you need — <strong class="text-green-300">all without needing an admin password.</strong>
+        </p>
+        <div class="danger-box max-w-2xl">
+            <p class="text-red-300 text-sm"><strong>⚠️ Important:</strong> If this is a <strong>work/school computer managed by your organization</strong>, your IT admin enforces these policies for security. Modifying HKCU keys may temporarily work but policies can be re-applied at next login. On a <strong>personal PC</strong>, these fixes are permanent.</p>
+        </div>
+    </div>
+</header>
+
+<!-- STEP 0: DIAGNOSE -->
+<section id="diagnose" class="max-w-5xl mx-auto px-4 py-10">
+    <h2 class="text-2xl font-bold mb-4 flex items-center gap-3">
+        <span class="text-2xl">🩺</span> Step 0 — Diagnose What's Blocking You
+    </h2>
+    <p class="text-gray-400 mb-4">Before trying fixes, run this diagnostic script in <strong>regular PowerShell</strong> (not admin). It will tell you exactly what's wrong.</p>
+    <div class="code-block">
+        <div class="code-header">
+            <span class="text-xs text-gray-400">PowerShell (NO admin needed) — Copy & paste entire script</span>
+            <button onclick="copyCode('diag-code', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy All</button>
+        </div>
+        <div class="code-content code-font text-xs sm:text-sm text-green-300" id="diag-code">Write-Host "`n=== SETTINGS APP DIAGNOSTIC ===" -ForegroundColor Cyan
+
+# 1. Check SettingsPageVisibility policy
+Write-Host "`n[1] Settings Page Visibility Policy:" -ForegroundColor Yellow
+$paths = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer',
+    'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer',
+    'HKCU:\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+)
+$found = $false
+foreach ($p in $paths) {
+    $val = Get-ItemProperty -Path $p -Name SettingsPageVisibility -EA SilentlyContinue
+    if ($val) { Write-Host "  FOUND at $p : $($val.SettingsPageVisibility)" -ForegroundColor Red; $found=$true }
+}
+if (-not $found) { Write-Host "  No SettingsPageVisibility policy found" -ForegroundColor Green }
+
+# 2. Check all HKCU policy restrictions
+Write-Host "`n[2] HKCU Policy Keys (user-level restrictions):" -ForegroundColor Yellow
+$polPaths = @(
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies',
+    'HKCU:\Software\Policies'
+)
+foreach ($p in $polPaths) {
+    if (Test-Path $p) {
+        Write-Host "  EXISTS: $p" -ForegroundColor Red
+        Get-ChildItem $p -Recurse -EA SilentlyContinue | ForEach-Object {
+            Write-Host "    -> $($_.PSPath -replace 'Microsoft.PowerShell.Core\\Registry::', '')" -ForegroundColor DarkRed
+        }
+    } else {
+        Write-Host "  Not found: $p (OK)" -ForegroundColor Green
+    }
+}
+
+# 3. Check Settings app package
+Write-Host "`n[3] Settings App Package:" -ForegroundColor Yellow
+$pkg = Get-AppxPackage *immersivecontrolpanel* -EA SilentlyContinue
+if ($pkg) {
+    Write-Host "  Name: $($pkg.Name)" -ForegroundColor Green
+    Write-Host "  Version: $($pkg.Version) | Status: $($pkg.Status)" -ForegroundColor Green
+} else {
+    Write-Host "  MISSING - Settings app not registered!" -ForegroundColor Red
+}
+
+# 4. Check camsvc service
+Write-Host "`n[4] Capability Access Manager Service (camsvc):" -ForegroundColor Yellow
+$svc = Get-Service camsvc -EA SilentlyContinue
+if ($svc) {
+    $color = if ($svc.Status -eq 'Running') { 'Green' } else { 'Red' }
+    Write-Host "  Status: $($svc.Status) | StartType: $($svc.StartType)" -ForegroundColor $color
+} else { Write-Host "  Service not found" -ForegroundColor Red }
+
+# 5. Check if admin
+Write-Host "`n[5] Current User:" -ForegroundColor Yellow
+$id = [Security.Principal.WindowsIdentity]::GetCurrent()
+$pr = New-Object Security.Principal.WindowsPrincipal($id)
+Write-Host "  User: $($id.Name)"
+Write-Host "  Is Admin: $($pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+
+# 6. Test direct URI
+Write-Host "`n[6] Testing ms-settings:about ..." -ForegroundColor Yellow
+try {
+    $proc = Start-Process "ms-settings:about" -PassThru -EA Stop
+    Start-Sleep -Seconds 3
+    if ($proc.HasExited) {
+        Write-Host "  CRASHED - Settings opened then closed immediately" -ForegroundColor Red
+    } else {
+        Write-Host "  SUCCESS - Settings page is open!" -ForegroundColor Green
+        Stop-Process $proc -EA SilentlyContinue
+    }
+} catch { Write-Host "  FAILED: $($_.Exception.Message)" -ForegroundColor Red }
+
+Write-Host "`n=== DONE === Read above to see what's blocking you.`n" -ForegroundColor Cyan
+Read-Host "Press Enter to close"</div>
+    </div>
+    <div class="mt-4 info-box">
+        <p class="text-blue-300 text-sm"><strong>📖 How to read results:</strong> If [1] shows <code class="code-font text-red-300">hide:*</code> or <code class="code-font text-red-300">showonly:</code> — a Group Policy is blocking Settings. If [2] shows HKCU policy keys — go to Method 1. If [3] says MISSING — go to Method 6. If [4] says Stopped — go to Method 5.</p>
+    </div>
+</section>
+
+<!-- METHOD 1: HKCU Registry Nuke -->
+<section id="method-1" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-green-600/20 flex items-center justify-center text-xl font-black text-green-400">1</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">Nuke HKCU Policy Keys via PowerShell</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                    <span class="badge badge-purple">MOST EFFECTIVE</span>
+                </div>
+                <p class="text-gray-400 text-sm">Delete all user-level Group Policy restrictions from the registry. HKCU keys are owned by YOUR user and don't need admin to modify.</p>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="step-num">1</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Open PowerShell (regular — NOT admin)</p>
+                    <p class="text-gray-400 text-sm">Press <kbd>Win</kbd> + <kbd>X</kbd> → select "Windows PowerShell" or press <kbd>Win</kbd>, type <code class="code-font text-indigo-300">powershell</code>, press Enter.</p>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="step-num">2</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Run these commands to delete ALL user-level policy restrictions:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="text-xs text-gray-400">PowerShell — Delete HKCU policies (no admin)</span>
+                            <button onclick="copyCode('m1-code', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button>
+                        </div>
+                        <div class="code-content code-font text-xs sm:text-sm text-green-300" id="m1-code"># Remove user-level policies that block Settings
+Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies' -Recurse -Force -EA SilentlyContinue
+Remove-Item -Path 'HKCU:\Software\Policies' -Recurse -Force -EA SilentlyContinue
+Remove-Item -Path 'HKCU:\Software\Microsoft\WindowsSelfHost' -Recurse -Force -EA SilentlyContinue
+
+# Specifically clear Settings visibility restriction
+Remove-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -Force -EA SilentlyContinue
+
+# Refresh Explorer to apply changes immediately
+Stop-Process -Name explorer -Force -EA SilentlyContinue
+
+Write-Host "Done! Try opening Settings now." -ForegroundColor Green</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="step-num">3</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Now try opening Settings:</p>
+                    <div class="code-block">
+                        <div class="code-header"><span class="text-xs text-gray-400">PowerShell</span><button onclick="copyCode('m1-test', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                        <div class="code-content code-font text-sm text-green-300" id="m1-test">Start-Process "ms-settings:"</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="warn-box">
+                <p class="text-yellow-300 text-sm"><strong>⚠️ On domain/work PCs:</strong> Group Policy refreshes every 90 minutes and at login, so HKCU keys may be re-written. To make it stick, see Method 2 (lock permissions) or Method 7 (scheduled task).</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- METHOD 2: INF File Trick -->
+<section id="method-2" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-yellow-600/20 flex items-center justify-center text-xl font-black text-yellow-400">2</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">.INF File Trick — Bypass Regedit Blocks</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                    <span class="badge badge-yellow">BYPASSES REGEDIT BLOCK</span>
+                </div>
+                <p class="text-gray-400 text-sm">If regedit and reg.exe are also blocked, .INF files can still modify HKCU registry keys. This bypasses the "registry editing disabled by administrator" restriction.</p>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="step-num">1</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Create a text file with this exact content and save it as <code class="code-font text-indigo-300">fix-settings.inf</code></p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="text-xs text-gray-400">fix-settings.inf — Save as .inf file</span>
+                            <button onclick="copyCode('m2-inf', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button>
+                        </div>
+                        <div class="code-content code-font text-xs sm:text-sm text-green-300" id="m2-inf">[Version]
+Signature="$CHICAGO$"
+
+[DefaultInstall]
+DelReg=RemovePolicies
+
+[RemovePolicies]
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","SettingsPageVisibility"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","NoControlPanel"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","RestrictCpl"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","DisallowCpl"
+HKCU, "Software\Policies\Microsoft\Windows\Explorer","SettingsPageVisibility"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\System","DisableRegistryTools"
+HKCU, "Software\Policies\Microsoft\MMC","RestrictAuthorMode"
+HKCU, "Software\Policies\Microsoft\Windows\System","DisableCMD"</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="step-num">2</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Or create it automatically via PowerShell:</p>
+                    <div class="code-block">
+                        <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Auto-create and install .inf</span><button onclick="copyCode('m2-auto', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                        <div class="code-content code-font text-xs sm:text-sm text-green-300" id="m2-auto">$inf = @'
+[Version]
+Signature="$CHICAGO$"
+
+[DefaultInstall]
+DelReg=RemovePolicies
+
+[RemovePolicies]
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","SettingsPageVisibility"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","NoControlPanel"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","RestrictCpl"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\Explorer","DisallowCpl"
+HKCU, "Software\Policies\Microsoft\Windows\Explorer","SettingsPageVisibility"
+HKCU, "Software\Microsoft\Windows\CurrentVersion\Policies\System","DisableRegistryTools"
+'@
+
+$path = "$env:TEMP\fix-settings.inf"
+$inf | Out-File -FilePath $path -Encoding ASCII
+Start-Process "rundll32.exe" -ArgumentList "setupapi,InstallHinfSection DefaultInstall 128 $path" -Wait
+Write-Host "INF installed. Restarting Explorer..." -ForegroundColor Green
+Stop-Process -Name explorer -Force -EA SilentlyContinue
+Start-Sleep 2
+Start-Process explorer
+Write-Host "Try opening Settings now!" -ForegroundColor Cyan</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="step-num">3</div>
+                <div class="flex-1">
+                    <p class="font-medium">If creating manually: Right-click the <code class="code-font text-indigo-300">fix-settings.inf</code> file → select <strong>"Install"</strong>. Then restart Explorer or sign out & back in.</p>
+                </div>
+            </div>
+
+            <div class="success-box">
+                <p class="text-green-300 text-sm"><strong>✅ Why this works:</strong> .INF files use the Setup API to modify the registry, which bypasses the "DisableRegistryTools" policy that blocks regedit.exe and reg.exe. It only modifies HKCU (your user hive) so no admin rights are needed.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- METHOD 3: God Mode -->
+<section id="method-3" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-blue-600/20 flex items-center justify-center text-xl font-black text-blue-400">3</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">God Mode — Access ALL Settings Without the Settings App</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                    <span class="badge badge-blue">ALWAYS WORKS</span>
+                </div>
+                <p class="text-gray-400 text-sm">Creates a special folder that lists ALL Control Panel settings in one place. This completely bypasses the Settings app — uses the old Control Panel shell which is almost never blocked.</p>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="step-num">1</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Create God Mode folder via PowerShell (one command):</p>
+                    <div class="code-block">
+                        <div class="code-header"><span class="text-xs text-gray-400">PowerShell or CMD</span><button onclick="copyCode('m3-god', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                        <div class="code-content code-font text-sm text-green-300" id="m3-god">explorer shell:::{ED7BA470-8E54-465E-825C-99712043E01C}</div>
+                    </div>
+                    <p class="text-gray-400 text-sm mt-2">This instantly opens a window with <strong>200+ settings shortcuts</strong> — no Settings app needed.</p>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+                <div class="step-num">2</div>
+                <div class="flex-1">
+                    <p class="font-medium mb-2">Or create a permanent folder on your Desktop:</p>
+                    <div class="code-block">
+                        <div class="code-header"><span class="text-xs text-gray-400">PowerShell</span><button onclick="copyCode('m3-folder', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                        <div class="code-content code-font text-sm text-green-300" id="m3-folder">$desktop = [Environment]::GetFolderPath('Desktop')
+$folder = Join-Path $desktop 'AllSettings.{ED7BA470-8E54-465E-825C-99712043E01C}'
+if (-not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
+Write-Host "God Mode folder created on your Desktop!" -ForegroundColor Green
+explorer $desktop</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <p class="text-blue-300 text-sm"><strong>💡 More hidden shell folders (paste into Win+R or CMD):</strong></p>
+                <div class="grid sm:grid-cols-2 gap-2 mt-2">
+                    <div><code class="code-font text-xs text-indigo-300">shell:::{D555645E-D4F8-4C29-A827-D93C859C4F2A}</code> <span class="text-gray-500 text-xs">— Network</span></div>
+                    <div><code class="code-font text-xs text-indigo-300">shell:::{BB06C0E4-D293-4f75-8A90-CB05B6477EEE}</code> <span class="text-gray-500 text-xs">— System</span></div>
+                    <div><code class="code-font text-xs text-indigo-300">shell:::{26EE0668-A00A-44D7-9371-BEB064C98683}</code> <span class="text-gray-500 text-xs">— All Control Panel</span></div>
+                    <div><code class="code-font text-xs text-indigo-300">shell:::{7007ACC7-3202-11D1-AAD2-00805FC1270E}</code> <span class="text-gray-500 text-xs">— Network Connections</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- METHOD 4: CMD/CPL Alternatives -->
+<section id="method-4" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-teal-600/20 flex items-center justify-center text-xl font-black text-teal-400">4</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">CMD / CPL Direct Access — Skip Settings Entirely</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                    <span class="badge badge-blue">ALWAYS WORKS</span>
+                </div>
+                <p class="text-gray-400 text-sm">Access settings directly through Control Panel applets (.cpl), management consoles (.msc), and CMD/PowerShell commands. These don't use the Settings app at all.</p>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="relative mb-4">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="cmd-search" class="search-input w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white placeholder-gray-500 text-sm" placeholder="Search... (wifi, sound, display, power, etc.)">
+        </div>
+
+        <div id="cmd-list" class="space-y-1.5 max-h-[600px] overflow-y-auto"></div>
+        <div id="cmd-empty" class="hidden text-center py-6 text-gray-500 text-sm">No matching commands found.</div>
+    </div>
+</section>
+
+<!-- METHOD 5: PowerShell Direct Settings -->
+<section id="method-5" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-violet-600/20 flex items-center justify-center text-xl font-black text-violet-400">5</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">PowerShell Direct Control — Change Settings Without a UI</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                    <span class="badge badge-purple">POWERFUL</span>
+                </div>
+                <p class="text-gray-400 text-sm">Use PowerShell to directly read/change system settings, connect to WiFi, adjust volume, enable services, etc. — no Settings app or Control Panel needed.</p>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h4 class="font-semibold text-violet-300">🌐 Network & WiFi</h4>
+            <div class="grid gap-2">
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">List all WiFi networks</span><button onclick="copyCode('ps-wifi1', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-wifi1">netsh wlan show networks mode=bssid</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Connect to a WiFi network</span><button onclick="copyCode('ps-wifi2', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-wifi2">netsh wlan connect name="YourNetworkName"</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Show saved WiFi passwords</span><button onclick="copyCode('ps-wifi3', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-wifi3">netsh wlan show profile name="YourNetworkName" key=clear</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">View IP configuration</span><button onclick="copyCode('ps-ip', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-ip">ipconfig /all</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Reset network / Fix DNS issues</span><button onclick="copyCode('ps-net', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-net">ipconfig /flushdns
+ipconfig /release
+ipconfig /renew</div>
+                </div>
+            </div>
+
+            <h4 class="font-semibold text-violet-300 pt-2">🔊 Sound & Volume</h4>
+            <div class="grid gap-2">
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Open Sound control panel directly</span><button onclick="copyCode('ps-snd1', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-snd1">mmsys.cpl</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Open Volume Mixer</span><button onclick="copyCode('ps-snd2', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-snd2">sndvol.exe</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">List audio devices (PowerShell)</span><button onclick="copyCode('ps-snd3', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-snd3">Get-CimInstance Win32_SoundDevice | Select-Object Name, Status</div>
+                </div>
+            </div>
+
+            <h4 class="font-semibold text-violet-300 pt-2">🖥️ Display</h4>
+            <div class="grid gap-2">
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Check current resolution</span><button onclick="copyCode('ps-disp1', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-disp1">Get-CimInstance Win32_VideoController | Select-Object CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Open Display control panel</span><button onclick="copyCode('ps-disp2', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-disp2">desk.cpl</div>
+                </div>
+            </div>
+
+            <h4 class="font-semibold text-violet-300 pt-2">⚡ Power</h4>
+            <div class="grid gap-2">
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">View current power plan</span><button onclick="copyCode('ps-pow1', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-pow1">powercfg /getactivescheme</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">List all power plans</span><button onclick="copyCode('ps-pow2', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-pow2">powercfg /list</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Generate battery report (laptop)</span><button onclick="copyCode('ps-pow3', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-pow3">powercfg /batteryreport /output "%USERPROFILE%\Desktop\battery-report.html"</div>
+                </div>
+            </div>
+
+            <h4 class="font-semibold text-violet-300 pt-2">ℹ️ System Info</h4>
+            <div class="grid gap-2">
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Full system info (replacement for About page)</span><button onclick="copyCode('ps-sys1', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-sys1">systeminfo</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">Windows version, build, edition</span><button onclick="copyCode('ps-sys2', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-sys2">winver</div>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="text-xs text-gray-400">List installed programs</span><button onclick="copyCode('ps-apps', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                    <div class="code-content code-font text-xs text-green-300" id="ps-apps">Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Select-Object DisplayName, DisplayVersion, Publisher | Sort-Object DisplayName | Format-Table -AutoSize</div>
+                </div>
+            </div>
+
+            <h4 class="font-semibold text-violet-300 pt-2">🔧 camsvc Service Fix</h4>
+            <div class="code-block">
+                <div class="code-header"><span class="text-xs text-gray-400">Check & restart Capability Access Manager (often fixes Settings crash)</span><button onclick="copyCode('ps-cam', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                <div class="code-content code-font text-xs text-green-300" id="ps-cam"># Check status
+Get-Service camsvc | Select-Object Name, Status, StartType
+
+# Try to start it (may fail without admin, but worth trying)
+Start-Service camsvc -EA SilentlyContinue
+
+# Alternative: open Services panel to manually check
+services.msc</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- METHOD 6: Reset Settings App -->
+<section id="method-6" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-orange-600/20 flex items-center justify-center text-xl font-black text-orange-400">6</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">Reset & Re-register Settings App (No Admin)</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                </div>
+                <p class="text-gray-400 text-sm">Re-register and reset the Settings app's package data. This fixes corruption-related crashes without admin.</p>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <div class="code-block">
+                <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Reset Settings app (try first)</span><button onclick="copyCode('m6-reset', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                <div class="code-content code-font text-xs text-green-300" id="m6-reset">Get-AppxPackage *windows.immersivecontrolpanel* | Reset-AppxPackage</div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Re-register Settings only</span><button onclick="copyCode('m6-rereg', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                <div class="code-content code-font text-xs text-green-300" id="m6-rereg">$pkg = Get-AppxPackage *immersivecontrolpanel*
+if ($pkg) {
+    $manifest = Join-Path $pkg.InstallLocation "AppxManifest.xml"
+    Add-AppxPackage -DisableDevelopmentMode -Register $manifest
+    Write-Host "Re-registered! Restart your PC and try again." -ForegroundColor Green
+} else {
+    Write-Host "Settings package not found. Try re-registering all apps:" -ForegroundColor Red
+    Write-Host 'Get-AppxPackage | foreach {Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\AppxManifest.xml"}' -ForegroundColor Yellow
+}</div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Nuclear option: re-register ALL apps</span><button onclick="copyCode('m6-all', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                <div class="code-content code-font text-xs text-green-300" id="m6-all">Get-AppxPackage | foreach {Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\AppxManifest.xml" -EA SilentlyContinue}</div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Delete Settings cache/local data</span><button onclick="copyCode('m6-cache', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                <div class="code-content code-font text-xs text-green-300" id="m6-cache"># Clear Settings app cache
+$settingsData = "$env:LOCALAPPDATA\Packages\windows.immersivecontrolpanel_cw5n1h2txyewy"
+if (Test-Path "$settingsData\LocalState") {
+    Remove-Item "$settingsData\LocalState\*" -Recurse -Force -EA SilentlyContinue
+    Write-Host "Settings cache cleared." -ForegroundColor Green
+}
+if (Test-Path "$settingsData\TempState") {
+    Remove-Item "$settingsData\TempState\*" -Recurse -Force -EA SilentlyContinue
+    Write-Host "Settings temp cleared." -ForegroundColor Green
+}
+Write-Host "Restart your PC now." -ForegroundColor Yellow</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- METHOD 7: Scheduled Task Persistence -->
+<section id="method-7" class="max-w-5xl mx-auto px-4 py-8">
+    <div class="method-card bg-[#0f172a] rounded-2xl p-6 glow">
+        <div class="flex items-start gap-4 mb-4">
+            <div class="w-12 h-12 min-w-[48px] rounded-xl bg-red-600/20 flex items-center justify-center text-xl font-black text-red-400">7</div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 class="text-xl font-bold">Scheduled Task — Make the Fix Persistent</h3>
+                    <span class="badge badge-green">NO ADMIN</span>
+                    <span class="badge badge-red">ADVANCED</span>
+                </div>
+                <p class="text-gray-400 text-sm">If Group Policy re-applies the restriction at every login, create a scheduled task that automatically removes the HKCU policy keys whenever you log in — keeping your fix alive.</p>
+            </div>
+        </div>
+
+        <div class="code-block">
+            <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Create auto-fix scheduled task (no admin)</span><button onclick="copyCode('m7-task', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+            <div class="code-content code-font text-xs sm:text-sm text-green-300" id="m7-task"># Create a scheduled task that runs at logon (user-level, no admin needed)
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument @"
+-WindowStyle Hidden -ExecutionPolicy Bypass -Command "Start-Sleep 30; Remove-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -Force -EA SilentlyContinue; Remove-ItemProperty -Path 'HKCU:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'SettingsPageVisibility' -Force -EA SilentlyContinue"
+"@
+
+$trigger = New-ScheduledTaskTrigger -AtLogOn
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+
+Register-ScheduledTask -TaskName "FixSettingsAccess" -Action $action -Trigger $trigger -Settings $settings -Description "Removes Settings visibility restrictions after login" -Force
+
+Write-Host "Scheduled task created! It will auto-remove the restriction 30 seconds after every login." -ForegroundColor Green
+Write-Host "To remove this task later: Unregister-ScheduledTask -TaskName 'FixSettingsAccess' -Confirm:`$false" -ForegroundColor Gray</div>
+        </div>
+
+        <div class="mt-4 warn-box">
+            <p class="text-yellow-300 text-sm"><strong>⚠️ Note:</strong> The 30-second delay gives Group Policy time to apply first, then the task removes the restriction. Settings may briefly crash right after login but will work after ~30 seconds. Adjust the delay if needed.</p>
+        </div>
+
+        <div class="mt-3">
+            <h4 class="font-semibold text-sm text-red-300 mb-2">Alternative: Lock HKCU key permissions (prevents GP from re-writing)</h4>
+            <div class="code-block">
+                <div class="code-header"><span class="text-xs text-gray-400">PowerShell — Lock permissions on policy key</span><button onclick="copyCode('m7-lock', this)" class="copy-btn px-3 py-1 rounded text-xs text-gray-400 bg-white/5">📋 Copy</button></div>
+                <div class="code-content code-font text-xs text-green-300" id="m7-lock"># First remove the bad value
+Remove-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -Force -EA SilentlyContinue
+
+# Then lock the key so GP can't write back to it
+$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', 'ReadWriteSubTree', 'ChangePermissions')
+if ($key) {
+    $acl = $key.GetAccessControl()
+    $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    # Deny write access to SYSTEM (which applies GP)
+    $rule = New-Object System.Security.AccessControl.RegistryAccessRule("SYSTEM", "SetValue", "Deny")
+    $acl.AddAccessRule($rule)
+    $key.SetAccessControl($acl)
+    $key.Close()
+    Write-Host "Key locked! GP can no longer write SettingsPageVisibility to HKCU." -ForegroundColor Green
+    Write-Host "To undo: remove the Deny rule for SYSTEM on HKCU:\...\Policies\Explorer" -ForegroundColor Gray
+}</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CHEAT SHEET -->
+<section id="cheatsheet" class="max-w-5xl mx-auto px-4 py-10 pb-20">
+    <h2 class="text-2xl font-bold mb-4 flex items-center gap-3">
+        <span class="text-2xl">📋</span> Quick Reference Cheat Sheet
+    </h2>
+    <p class="text-gray-400 mb-4 text-sm">All commands that work from <kbd>Win</kbd>+<kbd>R</kbd>, CMD, or PowerShell — no admin, no Settings app.</p>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+            <thead>
+                <tr class="text-left border-b border-white/10">
+                    <th class="py-2 pr-4 text-gray-400 font-semibold">What You Want</th>
+                    <th class="py-2 text-gray-400 font-semibold">Command (Win+R or CMD)</th>
+                </tr>
+            </thead>
+            <tbody id="cheat-tbody" class="divide-y divide-white/5"></tbody>
+        </table>
+    </div>
+</section>
+
+<footer class="border-t border-white/5 py-6 text-center text-gray-600 text-xs px-4">
+    <p>For personal PCs only. On managed work devices, consult your IT department.</p>
+    <p class="mt-1">Windows 10 & 11 • PowerShell 5.1+ • No data sent anywhere</p>
+</footer>
+
+<script>
+// === CMD alternatives data ===
+const cmdAlts = [
+    { cat: "Display", name: "Display / Screen Settings", cmd: "desk.cpl", desc: "Resolution, multiple monitors" },
+    { cat: "Display", name: "Color Management", cmd: "colorcpl", desc: "Color profiles" },
+    { cat: "Sound", name: "Sound Devices", cmd: "mmsys.cpl", desc: "Playback/recording devices, levels" },
+    { cat: "Sound", name: "Volume Mixer", cmd: "sndvol", desc: "Per-app volume control" },
+    { cat: "Network", name: "Network Connections", cmd: "ncpa.cpl", desc: "Adapter settings, IP config" },
+    { cat: "Network", name: "Network Connections (Shell)", cmd: "explorer shell:::{7007ACC7-3202-11D1-AAD2-00805FC1270E}", desc: "Network adapters folder" },
+    { cat: "Network", name: "Firewall (view only)", cmd: "firewall.cpl", desc: "Windows Firewall status" },
+    { cat: "Network", name: "WiFi Networks", cmd: "netsh wlan show networks", desc: "List available WiFi (CMD)" },
+    { cat: "Network", name: "WiFi Connect", cmd: 'netsh wlan connect name="SSID"', desc: "Connect to WiFi (CMD)" },
+    { cat: "Network", name: "IP Config", cmd: "ipconfig /all", desc: "Full IP info (CMD)" },
+    { cat: "Network", name: "Flush DNS", cmd: "ipconfig /flushdns", desc: "Fix DNS issues (CMD)" },
+    { cat: "Power", name: "Power Options", cmd: "powercfg.cpl", desc: "Power plans, sleep settings" },
+    { cat: "Power", name: "Battery Report", cmd: 'powercfg /batteryreport /output "%USERPROFILE%\\Desktop\\battery.html"', desc: "Generates HTML report" },
+    { cat: "Devices", name: "Device Manager", cmd: "devmgmt.msc", desc: "Hardware, drivers" },
+    { cat: "Devices", name: "Printers", cmd: "control printers", desc: "Add/manage printers" },
+    { cat: "Devices", name: "Bluetooth Devices", cmd: "fsquirt", desc: "Bluetooth file transfer" },
+    { cat: "Devices", name: "Mouse Settings", cmd: "main.cpl", desc: "Mouse buttons, pointer speed" },
+    { cat: "Devices", name: "Keyboard Settings", cmd: "control keyboard", desc: "Repeat rate, cursor blink" },
+    { cat: "Apps", name: "Programs & Features", cmd: "appwiz.cpl", desc: "Uninstall programs" },
+    { cat: "Apps", name: "Default Programs", cmd: "control /name Microsoft.DefaultPrograms", desc: "File associations" },
+    { cat: "Apps", name: "Startup Programs", cmd: "shell:startup", desc: "Startup folder" },
+    { cat: "Apps", name: "Task Manager", cmd: "taskmgr", desc: "Processes, startup apps, performance" },
+    { cat: "Accounts", name: "User Accounts", cmd: "netplwiz", desc: "User accounts dialog" },
+    { cat: "Accounts", name: "Change Password", cmd: "Ctrl+Alt+Del → Change Password", desc: "Keyboard shortcut" },
+    { cat: "System", name: "System Properties", cmd: "sysdm.cpl", desc: "Computer name, remote, hardware" },
+    { cat: "System", name: "System Info", cmd: "msinfo32", desc: "Detailed system information" },
+    { cat: "System", name: "System Info (CMD)", cmd: "systeminfo", desc: "OS version, RAM, boot time" },
+    { cat: "System", name: "Windows Version", cmd: "winver", desc: "Build number, edition" },
+    { cat: "System", name: "Environment Variables", cmd: "rundll32.exe sysdm.cpl,EditEnvironmentVariables", desc: "User env vars (no admin)" },
+    { cat: "System", name: "Services", cmd: "services.msc", desc: "Windows services" },
+    { cat: "System", name: "Event Viewer", cmd: "eventvwr.msc", desc: "System/app event logs" },
+    { cat: "Time", name: "Date & Time", cmd: "timedate.cpl", desc: "Date, time, timezone" },
+    { cat: "Time", name: "Region & Language", cmd: "intl.cpl", desc: "Region, formats, language" },
+    { cat: "Personalize", name: "Fonts", cmd: "control fonts", desc: "Installed fonts" },
+    { cat: "Personalize", name: "Desktop Icons", cmd: "rundll32.exe shell32.dll,Control_RunDLL desk.cpl,,0", desc: "Desktop icon settings" },
+    { cat: "Personalize", name: "Taskbar (old)", cmd: "rundll32.exe shell32.dll,Options_RunDLL 1", desc: "Taskbar properties" },
+    { cat: "Update", name: "Windows Update (CMD)", cmd: "wuauclt /detectnow", desc: "Force check updates" },
+    { cat: "Update", name: "Update History (CMD)", cmd: "wmic qfe list brief /format:table", desc: "Installed updates list" },
+    { cat: "Update", name: "Update via PowerShell", cmd: "Install-Module PSWindowsUpdate; Get-WindowsUpdate", desc: "PowerShell update module" },
+    { cat: "Security", name: "Windows Security", cmd: "start windowsdefender:", desc: "Defender dashboard" },
+    { cat: "Security", name: "Credential Manager", cmd: "control /name Microsoft.CredentialManager", desc: "Saved passwords" },
+    { cat: "God Mode", name: "ALL Settings (God Mode)", cmd: "explorer shell:::{ED7BA470-8E54-465E-825C-99712043E01C}", desc: "200+ settings in one folder" },
+    { cat: "God Mode", name: "All Control Panel", cmd: "explorer shell:::{26EE0668-A00A-44D7-9371-BEB064C98683}", desc: "Full control panel view" },
+    { cat: "Accessibility", name: "Ease of Access", cmd: "control access.cpl", desc: "Accessibility options" },
+    { cat: "Accessibility", name: "Magnifier", cmd: "magnify", desc: "Screen magnifier" },
+    { cat: "Accessibility", name: "On-Screen Keyboard", cmd: "osk", desc: "Virtual keyboard" },
+    { cat: "Accessibility", name: "Narrator", cmd: "narrator", desc: "Screen reader" },
+    { cat: "Storage", name: "Disk Management (view)", cmd: "diskmgmt.msc", desc: "Disk partitions" },
+    { cat: "Storage", name: "Disk Cleanup", cmd: "cleanmgr", desc: "Free up disk space" },
+];
+
+function renderCmdList(filter = '') {
+    const container = document.getElementById('cmd-list');
+    const empty = document.getElementById('cmd-empty');
+    const lower = filter.toLowerCase();
+    const items = cmdAlts.filter(c =>
+        !lower || c.name.toLowerCase().includes(lower) || c.cmd.toLowerCase().includes(lower) || c.cat.toLowerCase().includes(lower) || c.desc.toLowerCase().includes(lower)
+    );
+    if (!items.length) { container.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    container.innerHTML = items.map(c => `
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/[0.03] group cursor-pointer" onclick="copyText('${c.cmd.replace(/'/g, "\\'")}', this)">
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-medium text-sm">${c.name}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-gray-500">${c.cat}</span>
+                </div>
+                <div class="code-font text-xs text-indigo-300 truncate mt-0.5">${c.cmd}</div>
+                <div class="text-[11px] text-gray-500">${c.desc}</div>
+            </div>
+            <button class="copy-btn px-2.5 py-1 rounded text-xs text-gray-500 bg-white/5 opacity-50 group-hover:opacity-100 shrink-0" onclick="event.stopPropagation(); copyText('${c.cmd.replace(/'/g, "\\'")}', this)">📋</button>
+        </div>
+    `).join('');
+}
+
+// Cheat sheet
+const cheatData = [
+    ["All Settings (God Mode)", "explorer shell:::{ED7BA470-8E54-465E-825C-99712043E01C}"],
+    ["Display / Resolution", "desk.cpl"],
+    ["Sound / Audio Devices", "mmsys.cpl"],
+    ["Volume Mixer", "sndvol"],
+    ["WiFi / Network Adapters", "ncpa.cpl"],
+    ["Power Options", "powercfg.cpl"],
+    ["Date & Time", "timedate.cpl"],
+    ["Printers", "control printers"],
+    ["Programs / Uninstall", "appwiz.cpl"],
+    ["Device Manager", "devmgmt.msc"],
+    ["Mouse Settings", "main.cpl"],
+    ["System Properties", "sysdm.cpl"],
+    ["System Info", "msinfo32"],
+    ["User Accounts", "netplwiz"],
+    ["Fonts", "control fonts"],
+    ["Credential Manager", "control /name Microsoft.CredentialManager"],
+    ["Services", "services.msc"],
+    ["Task Manager", "taskmgr"],
+    ["Disk Cleanup", "cleanmgr"],
+    ["Environment Variables", "rundll32.exe sysdm.cpl,EditEnvironmentVariables"],
+];
+
+function renderCheatSheet() {
+    document.getElementById('cheat-tbody').innerHTML = cheatData.map(([what, cmd]) => `
+        <tr class="hover:bg-white/[0.03] cursor-pointer" onclick="copyText('${cmd.replace(/'/g, "\\'")}', this)">
+            <td class="py-2 pr-4 text-gray-300">${what}</td>
+            <td class="py-2 code-font text-indigo-300 text-xs">${cmd}</td>
+        </tr>
+    `).join('');
+}
+
+// Copy functions
+function copyText(text, el) {
+    navigator.clipboard.writeText(text).then(() => {
+        if (el) {
+            if (el.tagName === 'TR') {
+                el.style.background = 'rgba(34,197,94,0.08)';
+                setTimeout(() => el.style.background = '', 1200);
+            } else if (el.tagName === 'BUTTON') {
+                const orig = el.textContent;
+                el.textContent = '✓ Copied!';
+                el.classList.add('copied');
+                setTimeout(() => { el.textContent = orig; el.classList.remove('copied'); }, 1500);
+            } else {
+                el.style.background = 'rgba(34,197,94,0.06)';
+                setTimeout(() => el.style.background = '', 1000);
+            }
+        }
+    });
+}
+
+function copyCode(id, btn) {
+    const el = document.getElementById(id);
+    if (el) {
+        navigator.clipboard.writeText(el.textContent).then(() => {
+            const orig = btn.textContent;
+            btn.textContent = '✓ Copied!';
+            btn.classList.add('copied');
+            setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+        });
+    }
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+    renderCmdList();
+    renderCheatSheet();
+    document.getElementById('cmd-search').addEventListener('input', e => renderCmdList(e.target.value));
+
+    // Active nav on scroll
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                navLinks.forEach(l => l.classList.remove('active'));
+                const link = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
+                if (link) link.classList.add('active');
+            }
+        });
+    }, { threshold: 0.3, rootMargin: '-60px 0px 0px 0px' });
+    sections.forEach(s => observer.observe(s));
+});
+</script>
+</body>
+</html>
